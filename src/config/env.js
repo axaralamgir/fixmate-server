@@ -1,0 +1,24 @@
+import dotenv from "dotenv";
+
+dotenv.config();
+
+const toList = (value) =>
+  (value || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+export const env = {
+  nodeEnv: process.env.NODE_ENV || "development",
+  port: Number(process.env.PORT) || 5000,
+  mongodbUri: process.env.MONGODB_URI || "",
+  databaseName: process.env.DATABASE_NAME || "fixmate",
+  clientUrl: process.env.CLIENT_URL || "http://localhost:3000",
+  corsOrigins: toList(process.env.CORS_ORIGIN || "http://localhost:3000"),
+  jwtSecret: process.env.JWT_SECRET || "",
+  imgbbApiKey: process.env.IMGBB_API_KEY || "",
+  stripeSecretKey: process.env.STRIPE_SECRET_KEY || "",
+  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || "",
+};
+
+export const isProduction = env.nodeEnv === "production";
