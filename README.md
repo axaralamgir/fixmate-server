@@ -86,10 +86,11 @@ tag using `REVALIDATE_SECRET`.
 
 ## Customer booking requests
 
-All booking routes require a verified **customer** token. The service ID must
-point to a service that is both approved and available; the server copies the
-service and technician details into the booking so later listing edits cannot
-rewrite a customer's request history.
+All booking routes require a verified token; the customer routes below also
+require the **customer** role. The service ID must point to a service that is
+both approved and available; the server copies the service and technician
+details into the booking so later listing edits cannot rewrite a customer's
+request history.
 
 | Method  | Route                              | Description                       |
 | ------- | ---------------------------------- | --------------------------------- |
@@ -106,10 +107,34 @@ Create JSON fields:
 
 `customerId`, `customerName`, `customerEmail`, service/technician snapshots,
 `status: "requested"` and `paymentStatus: "unpaid"` are always assigned by the
-server. A customer can have only one active (`requested`, `accepted` or
-`in-progress`) booking per service; duplicates return `409`. Cancellation is
-allowed only while status is `requested`, and ownership is enforced on every
-query.
+server. `finalAmount` is `null` until a technician completes the job. A customer
+can have only one active (`requested`, `accepted` or `in-progress`) booking per
+service; duplicates return `409`. Cancellation is allowed only while status is
+`requested`, and ownership is enforced on every query.
+
+## Technician job transitions
+
+These routes require the **technician** role. Each action maps to exactly one
+server-authoritative status change, so a client cannot choose an arbitrary
+status.
+
+| Method  | Route                                       | Allowed source status |
+| ------- | ------------------------------------------- | --------------------- |
+| `PATCH` | `/api/bookings/technician/:id/accept`       | `requested`           |
+| `PATCH` | `/api/bookings/technician/:id/reject`       | `requested`           |
+| `PATCH` | `/api/bookings/technician/:id/in-progress`  | `accepted`            |
+| `PATCH` | `/api/bookings/technician/:id/complete`     | `in-progress`         |
+
+Completion requires `{ "finalAmount": 3200.5 }`: a finite number greater than
+zero, at most `1,000,000`, rounded to two decimals. It is the only monetary
+value accepted from a technician and is written only on completion. Status,
+ownership and payment status sent in the body are ignored.
+
+Every transition is one atomic `findOneAndUpdate` whose filter contains the
+verified technician's `_id` and the exact source status. Another technician's
+job is indistinguishable from a missing booking (`404`); repeated, skipped or
+terminal transitions return `400`. `rejected`, `cancelled` and `completed` are
+terminal, so they also free the customer's active-request slot.
 
 ## Role dashboards and profile
 
@@ -139,7 +164,8 @@ receives `403` with `You cannot change your own role.`
 
 Both accept `?status=all` or one booking status. `technicianId` is taken from
 the verified token, so a client cannot request another technician's jobs. These
-views are read-only; job transitions belong to Phase 8.
+views are read-only; use the technician transition routes above to change a job.
+Booking responses expose `finalAmount` alongside the original `amount`.
 
 ### Payment views
 
