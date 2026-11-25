@@ -2,7 +2,10 @@ import { ObjectId } from "mongodb";
 
 import {
   APPROVAL_SORT_RANK,
+  MAX_PUBLIC_SEARCH_LENGTH,
+  PUBLIC_SERVICE_SORTS,
   SERVICE_CATEGORIES,
+  SERVICE_MODES,
 } from "../config/constants.js";
 import { getDb } from "../database/mongo.js";
 import { ApiError } from "../utils/ApiError.js";
@@ -17,6 +20,14 @@ import {
 /** Unapproved or unavailable services must never leave this module. */
 const PUBLIC_FILTER = { approvalStatus: "approved", isAvailable: true };
 
+const PUBLIC_SORTS = {
+  newest: { createdAt: -1, _id: -1 },
+  price_asc: { basePrice: 1, createdAt: -1, _id: -1 },
+  price_desc: { basePrice: -1, createdAt: -1, _id: -1 },
+};
+
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const servicesCollection = () => getDb().collection("services");
 
 const toObjectId = (id) => {
@@ -26,17 +37,30 @@ const toObjectId = (id) => {
   return new ObjectId(id);
 };
 
-export async function listPublicServices({ category, limit } = {}) {
+export async function listPublicServices({ category, mode, q, sort, limit } = {}) {
   const validCategory = SERVICE_CATEGORIES.includes(category) ? category : null;
+  const validMode = SERVICE_MODES.includes(mode) ? mode : null;
+  const search = typeof q === "string" ? q.trim().slice(0, MAX_PUBLIC_SEARCH_LENGTH) : "";
+  const validSort = PUBLIC_SERVICE_SORTS.includes(sort) ? sort : "newest";
 
+  // Search and filtering happen in MongoDB so the API result is already final.
+  // Escaping the term keeps user input from being interpreted as a regex.
   const filter = {
     ...PUBLIC_FILTER,
     ...(validCategory ? { category: validCategory } : {}),
+    ...(validMode ? { serviceMode: validMode } : {}),
+    ...(search
+      ? {
+          $or: ["title", "category", "description", "technicianName"].map((field) => ({
+            [field]: { $regex: escapeRegex(search), $options: "i" },
+          })),
+        }
+      : {}),
   };
 
   const services = await servicesCollection()
     .find(filter, { projection: publicServiceProjection })
-    .sort({ createdAt: -1, _id: -1 })
+    .sort(PUBLIC_SORTS[validSort])
     .limit(safeLimit(limit))
     .toArray();
 

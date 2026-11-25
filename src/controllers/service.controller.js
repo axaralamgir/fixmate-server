@@ -10,19 +10,20 @@ import {
   setTechnicianAvailability,
   updateTechnicianService,
 } from "../services/service.service.js";
+import { normalizePublicServiceQuery } from "../utils/query.js";
+import { revalidateServicesCache } from "../utils/revalidate.js";
 import {
   validateApprovalInput,
   validateAvailabilityInput,
   validateServiceInput,
   validateStatusFilter,
 } from "../utils/validate-service.js";
-import { revalidateServicesCache } from "../utils/revalidate.js";
 
 export const listServices = async (req, res, next) => {
   try {
-    const { category, limit } = req.query;
+    const { limit } = req.query;
     const services = await listPublicServices({
-      category: typeof category === "string" ? category : "",
+      ...normalizePublicServiceQuery(req.query),
       limit: typeof limit === "string" ? limit : undefined,
     });
 

@@ -10,6 +10,11 @@ export const SERVICE_CATEGORIES = [
 
 export const SERVICE_MODES = ["Home Visit", "Shop Drop-off"];
 
+/** Public directory sort values accepted by the Express API. */
+export const PUBLIC_SERVICE_SORTS = ["price_asc", "price_desc", "newest"];
+
+export const MAX_PUBLIC_SEARCH_LENGTH = 80;
+
 export const APPROVAL_STATUSES = ["pending", "approved", "rejected"];
 export const REVIEW_STATUSES = ["approved", "rejected"];
 
