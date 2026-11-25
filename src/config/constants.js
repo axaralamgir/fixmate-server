@@ -16,6 +16,20 @@ export const REVIEW_STATUSES = ["approved", "rejected"];
 /** Admin list order: work needing attention first. */
 export const APPROVAL_SORT_RANK = { pending: 0, rejected: 1, approved: 2 };
 
+export const BOOKING_STATUSES = [
+  "requested",
+  "accepted",
+  "rejected",
+  "in-progress",
+  "completed",
+  "cancelled",
+];
+
+/** A customer may have only one of these per service at a time. */
+export const ACTIVE_BOOKING_STATUSES = ["requested", "accepted", "in-progress"];
+
+export const PAYMENT_STATUSES = ["unpaid", "paid"];
+
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 

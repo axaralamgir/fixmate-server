@@ -1,6 +1,7 @@
 import { MongoClient } from "mongodb";
 
 import { env } from "../config/env.js";
+import { ensureIndexes } from "./indexes.js";
 
 /**
  * Single shared MongoClient for the whole process.
@@ -43,6 +44,12 @@ const connect = async () => {
     await client.connect();
     db = client.db(env.databaseName);
     await db.command({ ping: 1 });
+    try {
+      await ensureIndexes(db);
+    } catch (error) {
+      // An index problem should be visible, but it must not take the API offline.
+      console.warn(`[db] Could not ensure indexes: ${error.message}`);
+    }
     status = "connected";
     lastError = null;
     console.log(`[db] Connected to MongoDB database "${db.databaseName}"`);
