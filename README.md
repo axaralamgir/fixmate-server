@@ -3,6 +3,10 @@
 Express API for the FixMate repair marketplace. It connects to MongoDB and
 verifies Better Auth JWTs against the Next.js JWKS endpoint.
 
+All protected routes expect `Authorization: Bearer <token>`. The token is issued
+by `GET /api/auth/token` in the Next.js app; Express verifies it and reloads the
+live user role from MongoDB before checking permissions.
+
 ## Public service endpoints
 
 These endpoints are read-only and require no authentication:
@@ -38,6 +42,57 @@ Example response:
   ]
 }
 ```
+
+## Technician service management
+
+Technician routes are scoped to the authenticated user's own listings. A valid
+token for another technician cannot read, edit, toggle or delete someone else's
+service; those requests return `404`.
+
+| Method   | Route                                        | Description                       |
+| -------- | -------------------------------------------- | --------------------------------- |
+| `POST`   | `/api/services`                              | Create a pending service          |
+| `GET`    | `/api/services/technician/mine`              | List the caller's services        |
+| `GET`    | `/api/services/technician/mine/:id`          | Get one of the caller's services  |
+| `PATCH`  | `/api/services/technician/mine/:id`          | Edit a service                    |
+| `PATCH`  | `/api/services/technician/mine/:id/availability` | Toggle availability          |
+| `DELETE` | `/api/services/technician/mine/:id`          | Delete a service                  |
+
+Create/edit JSON fields:
+
+- `title` (3–100 characters), `description` (20–1000 characters)
+- `category` — one of `SERVICE_CATEGORIES`
+- `basePrice` — a positive number
+- `estimatedDuration` (2–80 characters), `serviceArea` (2–120 characters)
+- `serviceMode` — `Home Visit` or `Shop Drop-off`
+- `image` — an HTTP(S) URL returned by the upload endpoint
+
+`technicianName`, `technicianEmail`, `approvalStatus`, `isAvailable` and
+ownership are always assigned server-side. New and edited listings return to
+`approvalStatus: "pending"`. Availability toggles do not change approval status.
+
+## Admin moderation
+
+| Method | Route                            | Description                                |
+| ------ | -------------------------------- | ------------------------------------------ |
+| `GET`  | `/api/services/admin?status=...` | List all services; pending items come first |
+| `PATCH`| `/api/services/admin/:id/approval` | Approve or reject a service               |
+
+`status` accepts `pending`, `approved`, `rejected` or `all`. Approval requests
+send `{ "approvalStatus": "approved" | "rejected" }`. Only approved and
+available services are visible through the public endpoints. After a successful
+visibility change, Express asks the Next.js app to expire its cached `services`
+tag using `REVALIDATE_SECRET`.
+
+## Image upload
+
+| Method | Route                  | Description                              |
+| ------ | ---------------------- | ---------------------------------------- |
+| `POST` | `/api/uploads/image`   | Upload one image to ImgBB (technician)    |
+
+Send multipart form data with the file in an `image` field. JPG, PNG, WEBP and
+GIF files up to 5 MB are accepted. `IMGBB_API_KEY` stays on the server; the
+response contains only public display fields.
 
 ## Other endpoints
 
