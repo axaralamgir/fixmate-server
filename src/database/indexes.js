@@ -46,4 +46,23 @@ export async function ensureIndexes(db) {
     { name: "customer_payments_recent" },
   );
   await payments.createIndex({ createdAt: -1 }, { name: "admin_payments_recent" });
+
+  // One completed job can produce at most one paid payment, even if the
+  // success page and Stripe webhook both try to record it.
+  await payments.createIndex(
+    { bookingId: 1 },
+    {
+      name: "uniq_paid_payment_per_booking",
+      unique: true,
+      partialFilterExpression: { status: "paid" },
+    },
+  );
+  await payments.createIndex(
+    { stripeSessionId: 1 },
+    {
+      name: "uniq_stripe_checkout_session",
+      unique: true,
+      partialFilterExpression: { stripeSessionId: { $exists: true } },
+    },
+  );
 }

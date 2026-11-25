@@ -24,6 +24,11 @@ export const env = {
   revalidateSecret: process.env.REVALIDATE_SECRET || "",
   stripeSecretKey: process.env.STRIPE_SECRET_KEY || "",
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || "",
+  stripeCurrency: process.env.STRIPE_CURRENCY || "bdt",
+  // Optional local-test overrides for a mock Stripe API; never needed in production.
+  stripeApiHost: process.env.STRIPE_API_HOST || "",
+  stripeApiPort: process.env.STRIPE_API_PORT || "",
+  stripeApiProtocol: process.env.STRIPE_API_PROTOCOL || "https",
 };
 
 export const isProduction = env.nodeEnv === "production";

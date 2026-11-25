@@ -23,6 +23,7 @@ router.get("/", (_req, res) => {
       bookings: "/api/bookings",
       admin: "/api/admin/users",
       payments: "/api/payments/mine",
+      checkout: "/api/payments/checkout",
       profile: "/api/profile",
       uploads: "/api/uploads/image",
     },
