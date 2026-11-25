@@ -10,6 +10,15 @@ export const SERVICE_CATEGORIES = [
 
 export const SERVICE_MODES = ["Home Visit", "Shop Drop-off"];
 
+export const APPROVAL_STATUSES = ["pending", "approved", "rejected"];
+export const REVIEW_STATUSES = ["approved", "rejected"];
+
+/** Admin list order: work needing attention first. */
+export const APPROVAL_SORT_RANK = { pending: 0, rejected: 1, approved: 2 };
+
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
 export const DEFAULT_PUBLIC_LIMIT = 24;
 export const MAX_PUBLIC_LIMIT = 50;
 

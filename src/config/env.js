@@ -21,6 +21,7 @@ export const env = {
     `${process.env.BETTER_AUTH_URL || "http://localhost:3000"}/api/auth/jwks`,
   jwtSecret: process.env.JWT_SECRET || "",
   imgbbApiKey: process.env.IMGBB_API_KEY || "",
+  revalidateSecret: process.env.REVALIDATE_SECRET || "",
   stripeSecretKey: process.env.STRIPE_SECRET_KEY || "",
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || "",
 };

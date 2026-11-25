@@ -3,6 +3,7 @@ import { Router } from "express";
 import authRoutes from "./auth.routes.js";
 import healthRoutes from "./health.routes.js";
 import serviceRoutes from "./service.routes.js";
+import uploadRoutes from "./upload.routes.js";
 
 const router = Router();
 
@@ -15,6 +16,7 @@ router.get("/", (_req, res) => {
       health: "/api/health",
       me: "/api/auth/me",
       services: "/api/services",
+      uploads: "/api/uploads/image",
     },
   });
 });
@@ -22,5 +24,6 @@ router.get("/", (_req, res) => {
 router.use("/health", healthRoutes);
 router.use("/auth", authRoutes);
 router.use("/services", serviceRoutes);
+router.use("/uploads", uploadRoutes);
 
 export default router;
