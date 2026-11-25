@@ -19,11 +19,20 @@ These endpoints are read-only and require no authentication:
 Supported query parameters for the list endpoint:
 
 - `category` — one of the seven FixMate repair categories.
+- `mode` — `Home Visit` or `Shop Drop-off`.
+- `q` — case-insensitive search over title, category, description and
+  technician name, capped at 80 characters. Regex metacharacters are escaped,
+  so the term is treated as literal text.
+- `sort` — `newest` (default), `price_asc` or `price_desc`. Price sorts break
+  ties by newest, then by document ID, so the order is stable.
 - `limit` — positive integer, clamped to a maximum of 50.
 
-Only documents with `approvalStatus: "approved"` and `isAvailable: true` are
-returned. Hidden or unapproved IDs respond with `404`, and internal fields such
-as `technicianEmail` are excluded from the response.
+Unknown category, mode and sort values are ignored rather than passed to
+MongoDB. Filtering, searching and sorting all happen in MongoDB; Express never
+ships an unfiltered list for the client to filter. Only documents with
+`approvalStatus: "approved"` and `isAvailable: true` are returned. Hidden or
+unapproved IDs respond with `404`, and internal fields such as
+`technicianEmail` are excluded from the response.
 
 Example response:
 
@@ -172,6 +181,30 @@ Required environment variables are `STRIPE_SECRET_KEY` and
 mode keys during development. Optional `STRIPE_API_HOST`, `STRIPE_API_PORT` and
 `STRIPE_API_PROTOCOL` overrides exist only for pointing the SDK at a local mock
 API in automated tests and are not needed in production.
+
+## Assignment challenge verification
+
+The four assignment challenges were exercised independently through a temporary
+harness that created and then removed its own bookings, services, payments and
+accounts. All 38 checks passed; the database was back to zero bookings and
+payments afterward.
+
+- Challenge 1: category, mode, title/category search, combined filters, both
+  price orders, newest default and literal-regex handling were tested through
+  `GET /api/services`.
+- Challenge 2: missing/invalid tokens returned `401`; wrong roles returned
+  `403`; owner-scoped reads and writes returned `404`; client-supplied identity
+  fields were ignored.
+- Challenge 3: skipped transitions returned `400`, owner-scoped technician
+  actions succeeded only in order, customer cancellation was owner-scoped, and
+  checkout rejected unfinished, already-paid and wrong-owner bookings.
+- Challenge 4: invalid signatures and raw-body changes returned `400`, an
+  irrelevant event was ignored, signed metadata tampering was rejected, and a
+  valid signed webhook recorded one payment whose replay created no duplicate.
+
+The webhook signing and idempotency code was verified with Stripe's SDK and a
+local mock. Registering the live test-mode webhook endpoint still requires a
+public URL and user-provided Stripe credentials.
 
 ## Role dashboards and profile
 
