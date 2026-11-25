@@ -13,6 +13,7 @@ router.get("/", (_req, res) => {
     endpoints: {
       health: "/api/health",
       me: "/api/auth/me",
+      services: "/api/services",
     },
   });
 });
