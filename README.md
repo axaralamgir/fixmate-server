@@ -206,6 +206,31 @@ The webhook signing and idempotency code was verified with Stripe's SDK and a
 local mock. Registering the live test-mode webhook endpoint still requires a
 public URL and user-provided Stripe credentials.
 
+## Phase 11 API QA
+
+A temporary harness exercised the running API with seeded user tokens and
+removed its own signup account afterward. All 20 checks passed:
+
+- Public query normalization, price sorting, limit clamping, hidden-service
+  `404` and literal search handling.
+- Missing or malformed bearer tokens returned `401`; wrong roles returned `403`;
+  another user's service or booking returned `404`.
+- Service, booking, approval, availability, profile, role and upload validation
+  rejected bad fields with `400` and field-level details.
+- Public signup rejected weak passwords and a self-granted admin role; the API
+  always reloaded the live role from MongoDB.
+- Duplicate active bookings returned `409`; skipped or repeated status
+  transitions returned `400`; clients could not set identity, status, payment
+  status, amount or currency.
+
+Stripe QA ran against a local Stripe SDK mock on a second Express instance and
+passed eight checks: server-owned amount/identity, unpaid verification rejection,
+cancel page, paid verification with exactly one payment document, idempotent
+re-verification, checkout role/ownership guards, signed webhook replay with no
+duplicate payment, and rejection of bad signatures, amounts and customers. The
+default `server/.env` was not changed; live test-mode keys and webhook
+registration remain deployment tasks.
+
 ## Role dashboards and profile
 
 All user-management, dashboard and profile routes require a verified token.
