@@ -84,6 +84,33 @@ available services are visible through the public endpoints. After a successful
 visibility change, Express asks the Next.js app to expire its cached `services`
 tag using `REVALIDATE_SECRET`.
 
+## Customer booking requests
+
+All booking routes require a verified **customer** token. The service ID must
+point to a service that is both approved and available; the server copies the
+service and technician details into the booking so later listing edits cannot
+rewrite a customer's request history.
+
+| Method  | Route                              | Description                       |
+| ------- | ---------------------------------- | --------------------------------- |
+| `POST`  | `/api/bookings`                    | Create a repair request           |
+| `GET`   | `/api/bookings/mine`               | List the caller's bookings        |
+| `PATCH` | `/api/bookings/mine/:id/cancel`    | Cancel a `requested` booking      |
+
+Create JSON fields:
+
+- `serviceId` — ID of an approved, available service
+- `phone` (7–30 characters), `address` (5–200 characters)
+- `preferredDate` — `YYYY-MM-DD`, today or later
+- `problemDescription` (20–1000 characters)
+
+`customerId`, `customerName`, `customerEmail`, service/technician snapshots,
+`status: "requested"` and `paymentStatus: "unpaid"` are always assigned by the
+server. A customer can have only one active (`requested`, `accepted` or
+`in-progress`) booking per service; duplicates return `409`. Cancellation is
+allowed only while status is `requested`, and ownership is enforced on every
+query.
+
 ## Image upload
 
 | Method | Route                  | Description                              |
