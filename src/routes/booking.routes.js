@@ -3,16 +3,29 @@ import { Router } from "express";
 import {
   cancelMyBooking,
   createBooking,
+  listAdminBookings,
   listMyBookings,
+  listTechnicianBookings,
 } from "../controllers/booking.controller.js";
-import { verifyCustomer, verifyToken } from "../middleware/auth.js";
+import {
+  verifyAdmin,
+  verifyCustomer,
+  verifyTechnician,
+  verifyToken,
+} from "../middleware/auth.js";
 
 const router = Router();
 
-router.use(verifyToken, verifyCustomer);
+// Every booking route needs a verified token; role checks are per endpoint.
+router.use(verifyToken);
 
-router.post("/", createBooking);
-router.get("/mine", listMyBookings);
-router.patch("/mine/:id/cancel", cancelMyBooking);
+// Customer-owned requests ---------------------------------------------------
+router.post("/", verifyCustomer, createBooking);
+router.get("/mine", verifyCustomer, listMyBookings);
+router.patch("/mine/:id/cancel", verifyCustomer, cancelMyBooking);
+
+// Read-only dashboards ------------------------------------------------------
+router.get("/technician", verifyTechnician, listTechnicianBookings);
+router.get("/admin", verifyAdmin, listAdminBookings);
 
 export default router;

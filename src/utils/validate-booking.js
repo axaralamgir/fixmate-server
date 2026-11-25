@@ -1,12 +1,12 @@
 import { ObjectId } from "mongodb";
 
+import { BOOKING_STATUSES, PHONE_PATTERN } from "../config/constants.js";
 import { ApiError } from "./ApiError.js";
 
 const invalid = (errors) =>
   new ApiError(400, "Please correct the highlighted fields.", { errors });
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const PHONE_PATTERN = /^[0-9+()\-\s]{7,30}$/;
 
 const readString = (body, key, label, { min, max }, errors) => {
   const value = body?.[key];
@@ -94,4 +94,14 @@ export function validateBookingInput(body) {
     preferredDate,
     problemDescription,
   };
+}
+
+/** Optional booking list filter: "all" (default) or one known status value. */
+export function validateBookingStatusFilter(value) {
+  if (value === undefined || value === null || value === "") return "all";
+  if (typeof value !== "string") {
+    throw ApiError.badRequest("Unknown booking status filter.");
+  }
+  if (value === "all" || BOOKING_STATUSES.includes(value)) return value;
+  throw ApiError.badRequest("Unknown booking status filter.");
 }

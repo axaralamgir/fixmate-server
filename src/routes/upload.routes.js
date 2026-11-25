@@ -1,10 +1,11 @@
 import { Router } from "express";
 
 import { uploadServiceImage } from "../controllers/upload.controller.js";
-import { verifyTechnician, verifyToken } from "../middleware/auth.js";
+import { verifyToken } from "../middleware/auth.js";
 
 const router = Router();
 
-router.post("/image", verifyToken, verifyTechnician, uploadServiceImage);
+// Any signed-in role may upload an image (service photos or profile photos).
+router.post("/image", verifyToken, uploadServiceImage);
 
 export default router;

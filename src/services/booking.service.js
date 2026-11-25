@@ -67,6 +67,31 @@ export async function listCustomerBookings(userId) {
   return bookings.map(toCustomerBooking);
 }
 
+/** Read-only dashboard list: ownership comes from the token, never the query. */
+export async function listTechnicianBookings(userId, status) {
+  const filter = { technicianId: toObjectId(userId) };
+  if (status && status !== "all") filter.status = status;
+
+  const bookings = await bookingsCollection()
+    .find(filter, { projection: customerBookingProjection })
+    .sort({ createdAt: -1, _id: -1 })
+    .toArray();
+
+  return bookings.map(toCustomerBooking);
+}
+
+/** Read-only admin list with the same serializer and status filter. */
+export async function listAdminBookings(status) {
+  const filter = status && status !== "all" ? { status } : {};
+
+  const bookings = await bookingsCollection()
+    .find(filter, { projection: customerBookingProjection })
+    .sort({ createdAt: -1, _id: -1 })
+    .toArray();
+
+  return bookings.map(toCustomerBooking);
+}
+
 export async function createCustomerBooking(userId, user, input) {
   const customerId = toObjectId(userId);
   const service = await getBookableService(input.serviceId);

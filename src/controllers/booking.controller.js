@@ -1,9 +1,14 @@
 import {
   cancelCustomerBooking,
   createCustomerBooking,
+  listAdminBookings as listAdminBookingsService,
   listCustomerBookings,
+  listTechnicianBookings as listTechnicianBookingsService,
 } from "../services/booking.service.js";
-import { validateBookingInput } from "../utils/validate-booking.js";
+import {
+  validateBookingInput,
+  validateBookingStatusFilter,
+} from "../utils/validate-booking.js";
 
 export const createBooking = async (req, res, next) => {
   try {
@@ -35,6 +40,38 @@ export const cancelMyBooking = async (req, res, next) => {
     const booking = await cancelCustomerBooking(req.auth.user.id, req.params.id);
 
     res.status(200).json({ success: true, data: booking });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listTechnicianBookings = async (req, res, next) => {
+  try {
+    const status = validateBookingStatusFilter(req.query.status);
+    const bookings = await listTechnicianBookingsService(req.auth.user.id, status);
+
+    res.status(200).json({
+      success: true,
+      count: bookings.length,
+      filter: status,
+      data: bookings,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listAdminBookings = async (req, res, next) => {
+  try {
+    const status = validateBookingStatusFilter(req.query.status);
+    const bookings = await listAdminBookingsService(status);
+
+    res.status(200).json({
+      success: true,
+      count: bookings.length,
+      filter: status,
+      data: bookings,
+    });
   } catch (error) {
     next(error);
   }

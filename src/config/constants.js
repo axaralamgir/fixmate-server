@@ -30,6 +30,15 @@ export const ACTIVE_BOOKING_STATUSES = ["requested", "accepted", "in-progress"];
 
 export const PAYMENT_STATUSES = ["unpaid", "paid"];
 
+export const USER_ROLES = ["customer", "technician", "admin"];
+
+/** Shared by booking requests and profile updates. */
+export const PHONE_PATTERN = /^[0-9+()\-\s]{7,30}$/;
+
+/** Admin list reads are bounded, but allow more rows than public pages. */
+export const DEFAULT_ADMIN_LIMIT = 50;
+export const MAX_ADMIN_LIMIT = 100;
+
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
