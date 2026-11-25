@@ -15,6 +15,10 @@ export const env = {
   databaseName: process.env.DATABASE_NAME || "fixmate",
   clientUrl: process.env.CLIENT_URL || "http://localhost:3000",
   corsOrigins: toList(process.env.CORS_ORIGIN || "http://localhost:3000"),
+  betterAuthUrl: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+  betterAuthJwksUrl:
+    process.env.BETTER_AUTH_JWKS_URL ||
+    `${process.env.BETTER_AUTH_URL || "http://localhost:3000"}/api/auth/jwks`,
   jwtSecret: process.env.JWT_SECRET || "",
   imgbbApiKey: process.env.IMGBB_API_KEY || "",
   stripeSecretKey: process.env.STRIPE_SECRET_KEY || "",
