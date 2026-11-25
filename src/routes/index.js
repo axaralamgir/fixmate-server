@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import authRoutes from "./auth.routes.js";
 import healthRoutes from "./health.routes.js";
 
 const router = Router();
@@ -11,10 +12,12 @@ router.get("/", (_req, res) => {
     version: "0.1.0",
     endpoints: {
       health: "/api/health",
+      me: "/api/auth/me",
     },
   });
 });
 
 router.use("/health", healthRoutes);
+router.use("/auth", authRoutes);
 
 export default router;
