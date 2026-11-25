@@ -111,11 +111,62 @@ server. A customer can have only one active (`requested`, `accepted` or
 allowed only while status is `requested`, and ownership is enforced on every
 query.
 
+## Role dashboards and profile
+
+All user-management, dashboard and profile routes require a verified token.
+Identity and ownership always come from the JWT and the live Mongo user record,
+never from query strings or request bodies.
+
+### Admin user management
+
+| Method  | Route                          | Description                      |
+| ------- | ------------------------------ | -------------------------------- |
+| `GET`   | `/api/admin/users`             | List accounts, newest first      |
+| `PATCH` | `/api/admin/users/:id/role`    | Change another user's role       |
+
+`GET /api/admin/users` returns a bounded list (default 50, maximum 100) with
+`id`, `name`, `email`, `image`, `role`, `phone`, `area`, `bio` and `createdAt`;
+passwords are never projected. Role changes accept only
+`customer | technician | admin`. An admin cannot change their own role and
+receives `403` with `You cannot change your own role.`
+
+### Dashboard bookings
+
+| Method | Route                       | Role       | Description                         |
+| ------ | --------------------------- | ---------- | ----------------------------------- |
+| `GET`  | `/api/bookings/technician`  | Technician | Bookings assigned to the caller     |
+| `GET`  | `/api/bookings/admin`       | Admin      | All bookings                        |
+
+Both accept `?status=all` or one booking status. `technicianId` is taken from
+the verified token, so a client cannot request another technician's jobs. These
+views are read-only; job transitions belong to Phase 8.
+
+### Payment views
+
+| Method | Route              | Role     | Description                         |
+| ------ | ------------------ | -------- | ----------------------------------- |
+| `GET`  | `/api/payments/mine`   | Customer | The caller's payment history        |
+| `GET`  | `/api/payments/admin`  | Admin    | All payments and `totalRevenue`     |
+
+These endpoints only read the `payments` collection; no payment is created or
+marked paid. `GET /api/payments/mine` derives customer ownership from the token.
+
+### Profile
+
+| Method  | Route         | Description                                   |
+| ------- | ------------- | --------------------------------------------- |
+| `PATCH` | `/api/profile` | Update the caller's allowlisted profile fields |
+
+Allowed fields are `name`, `phone`, `area`, `bio` and `image` (or `null` to clear
+the avatar). Any attempt to send `role`, `email`, `password`, `approvalStatus` or
+another field returns `400`. Updates target the Better Auth `user` document by
+the token's user ID and exclude password fields from the response.
+
 ## Image upload
 
-| Method | Route                  | Description                              |
-| ------ | ---------------------- | ---------------------------------------- |
-| `POST` | `/api/uploads/image`   | Upload one image to ImgBB (technician)    |
+| Method | Route                  | Description                                |
+| ------ | ---------------------- | ------------------------------------------ |
+| `POST` | `/api/uploads/image`   | Upload one image to ImgBB (any signed-in role) |
 
 Send multipart form data with the file in an `image` field. JPG, PNG, WEBP and
 GIF files up to 5 MB are accepted. `IMGBB_API_KEY` stays on the server; the
