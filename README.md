@@ -136,6 +136,43 @@ job is indistinguishable from a missing booking (`404`); repeated, skipped or
 terminal transitions return `400`. `rejected`, `cancelled` and `completed` are
 terminal, so they also free the customer's active-request slot.
 
+## Stripe checkout
+
+Checkout is available only to signed-in customers and only for a job that is
+`completed`, still `unpaid` and owned by the caller. The request body contains
+only `bookingId`; the server reads `finalAmount`, currency, identity and redirect
+URLs from its own data and configuration.
+
+| Method | Route                              | Caller   | Description                         |
+| ------ | ---------------------------------- | -------- | ----------------------------------- |
+| `POST` | `/api/payments/checkout`           | Customer | Create a Stripe Checkout Session    |
+| `GET`  | `/api/payments/verify?session_id=` | Customer | Verify and record a paid session    |
+| `POST` | `/api/payments/webhook`            | Stripe   | Record completed payment events     |
+
+A successful checkout response is `{ "success": true, "data": { "sessionId":
+"...", "url": "https://checkout.stripe.com/..." } }`. Stripe receives
+`bookingId`, `customerId` and `customerEmail` as metadata, and the same
+idempotency key is reused for repeated requests about one booking and amount.
+The success URL includes `{CHECKOUT_SESSION_ID}`; the cancel URL returns to the
+booking's checkout page.
+
+Both recording paths call the same verifier. It re-reads the session from
+Stripe, checks that it is a paid `payment` session, confirms the booking and
+customer metadata, compares `amount_total` and currency with the server values,
+and refuses incomplete, missing or already-paid bookings. The webhook path
+verifies Stripe's signature over the **raw** request body before parsing any
+event data, so an unsigned or tampered payload never reaches the database.
+
+Paid records are claimed with an atomic upsert. Partial unique indexes
+(`uniq_paid_payment_per_booking` and `uniq_stripe_checkout_session`) make the
+success redirect and the webhook idempotent, even if they race or replay.
+
+Required environment variables are `STRIPE_SECRET_KEY` and
+`STRIPE_WEBHOOK_SECRET`; `STRIPE_CURRENCY` defaults to `bdt`. Use Stripe test
+mode keys during development. Optional `STRIPE_API_HOST`, `STRIPE_API_PORT` and
+`STRIPE_API_PROTOCOL` overrides exist only for pointing the SDK at a local mock
+API in automated tests and are not needed in production.
+
 ## Role dashboards and profile
 
 All user-management, dashboard and profile routes require a verified token.
@@ -174,8 +211,9 @@ Booking responses expose `finalAmount` alongside the original `amount`.
 | `GET`  | `/api/payments/mine`   | Customer | The caller's payment history        |
 | `GET`  | `/api/payments/admin`  | Admin    | All payments and `totalRevenue`     |
 
-These endpoints only read the `payments` collection; no payment is created or
-marked paid. `GET /api/payments/mine` derives customer ownership from the token.
+These endpoints only read the `payments` collection; payment records are created
+by the verified Stripe checkout and webhook flows above. `GET /api/payments/mine`
+derives customer ownership from the token.
 
 ### Profile
 
