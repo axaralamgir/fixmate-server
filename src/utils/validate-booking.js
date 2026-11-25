@@ -96,6 +96,29 @@ export function validateBookingInput(body) {
   };
 }
 
+/**
+ * Only the completion action may supply a monetary value. Status, ownership,
+ * payment status and all other booking fields are ignored if sent by a client.
+ */
+export function validateFinalAmountInput(body) {
+  const raw =
+    typeof body?.finalAmount === "string" ? body.finalAmount.trim() : body?.finalAmount;
+  const parsed = Number(raw);
+  const finalAmount = Math.round((parsed + Number.EPSILON) * 100) / 100;
+
+  if (
+    !raw ||
+    !Number.isFinite(parsed) ||
+    parsed <= 0 ||
+    parsed > 1_000_000 ||
+    finalAmount <= 0
+  ) {
+    throw invalid({ finalAmount: "Enter a final amount greater than zero." });
+  }
+
+  return finalAmount;
+}
+
 /** Optional booking list filter: "all" (default) or one known status value. */
 export function validateBookingStatusFilter(value) {
   if (value === undefined || value === null || value === "") return "all";

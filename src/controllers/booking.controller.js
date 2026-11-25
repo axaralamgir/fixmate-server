@@ -4,10 +4,12 @@ import {
   listAdminBookings as listAdminBookingsService,
   listCustomerBookings,
   listTechnicianBookings as listTechnicianBookingsService,
+  transitionTechnicianBooking,
 } from "../services/booking.service.js";
 import {
   validateBookingInput,
   validateBookingStatusFilter,
+  validateFinalAmountInput,
 } from "../utils/validate-booking.js";
 
 export const createBooking = async (req, res, next) => {
@@ -72,6 +74,41 @@ export const listAdminBookings = async (req, res, next) => {
       filter: status,
       data: bookings,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Technician-owned job transitions ------------------------------------------
+const technicianTransition = (toStatus) => async (req, res, next) => {
+  try {
+    const booking = await transitionTechnicianBooking(
+      req.auth.user.id,
+      req.params.id,
+      toStatus,
+    );
+
+    res.status(200).json({ success: true, data: booking });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const acceptTechnicianBooking = technicianTransition("accepted");
+export const rejectTechnicianBooking = technicianTransition("rejected");
+export const startTechnicianBooking = technicianTransition("in-progress");
+
+export const completeTechnicianBooking = async (req, res, next) => {
+  try {
+    const finalAmount = validateFinalAmountInput(req.body);
+    const booking = await transitionTechnicianBooking(
+      req.auth.user.id,
+      req.params.id,
+      "completed",
+      { finalAmount },
+    );
+
+    res.status(200).json({ success: true, data: booking });
   } catch (error) {
     next(error);
   }

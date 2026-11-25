@@ -8,6 +8,7 @@ const CUSTOMER_BOOKING_FIELDS = [
   "serviceMode",
   "estimatedDuration",
   "amount",
+  "finalAmount",
   "technicianId",
   "technicianName",
   "customerId",

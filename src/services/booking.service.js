@@ -1,6 +1,10 @@
 import { ObjectId } from "mongodb";
 
-import { ACTIVE_BOOKING_STATUSES } from "../config/constants.js";
+import {
+  ACTIVE_BOOKING_STATUSES,
+  BOOKING_TRANSITION_RULES,
+  BOOKING_TRANSITIONS,
+} from "../config/constants.js";
 import { getDb } from "../database/mongo.js";
 import { ApiError } from "../utils/ApiError.js";
 import {
@@ -54,6 +58,76 @@ async function getBookableService(serviceId) {
 
 const isDuplicateKeyError = (error) =>
   error?.code === 11000 || error?.codeName === "DuplicateKey";
+
+const TRANSITION_ERRORS = {
+  accepted: "Only requested jobs can be accepted.",
+  rejected: "Only requested jobs can be rejected.",
+  cancelled: "Only requested bookings can be cancelled.",
+  "in-progress": "Only accepted jobs can be started.",
+  completed: "Only in-progress jobs can be completed.",
+};
+
+/**
+ * One atomic update owns every status change. The filter carries the actor's
+ * ownership and the exact source status, so repeated, skipped or terminal
+ * transitions cannot match even under concurrent requests.
+ */
+async function transitionBooking(userId, id, toStatus, input = {}) {
+  const rule = BOOKING_TRANSITION_RULES[toStatus];
+  if (!rule || !BOOKING_TRANSITIONS[rule.from]?.includes(toStatus)) {
+    throw ApiError.badRequest("Invalid booking status transition.");
+  }
+
+  const bookingId = toObjectId(id);
+  const actorId = toObjectId(userId);
+  const fieldsToSet = { status: toStatus, updatedAt: new Date() };
+
+  // finalAmount is the only monetary value a technician may supply here.
+  if (toStatus === "completed") {
+    const { finalAmount } = input;
+    if (
+      typeof finalAmount !== "number" ||
+      !Number.isFinite(finalAmount) ||
+      finalAmount <= 0
+    ) {
+      throw ApiError.badRequest("Final amount must be greater than zero.");
+    }
+    fieldsToSet.finalAmount = finalAmount;
+  }
+
+  const updated = await bookingsCollection().findOneAndUpdate(
+    { _id: bookingId, [rule.ownerField]: actorId, status: rule.from },
+    { $set: fieldsToSet },
+    { returnDocument: "after", projection: customerBookingProjection },
+  );
+
+  if (updated) {
+    return toCustomerBooking(updated);
+  }
+
+  const existing = await bookingsCollection().findOne(
+    { _id: bookingId, [rule.ownerField]: actorId },
+    { projection: { status: 1 } },
+  );
+
+  if (!existing) {
+    // Another actor's booking is indistinguishable from a missing booking.
+    throw ApiError.notFound("Booking not found.");
+  }
+
+  throw ApiError.badRequest(TRANSITION_ERRORS[toStatus] || "Invalid booking status transition.");
+}
+
+const transitionAs = (expectedOwnerField) => (userId, id, toStatus, input) => {
+  const rule = BOOKING_TRANSITION_RULES[toStatus];
+  if (!rule || rule.ownerField !== expectedOwnerField) {
+    throw ApiError.forbidden("You do not have permission to do that.");
+  }
+  return transitionBooking(userId, id, toStatus, input);
+};
+
+export const transitionTechnicianBooking = transitionAs("technicianId");
+export const transitionCustomerBooking = transitionAs("customerId");
 
 export async function listCustomerBookings(userId) {
   const bookings = await bookingsCollection()
@@ -149,28 +223,6 @@ export async function createCustomerBooking(userId, user, input) {
   return toCustomerBooking({ ...document, _id: result.insertedId });
 }
 
-export async function cancelCustomerBooking(userId, id) {
-  const bookingId = toObjectId(id);
-  const customerId = toObjectId(userId);
-
-  const updated = await bookingsCollection().findOneAndUpdate(
-    { _id: bookingId, customerId, status: "requested" },
-    { $set: { status: "cancelled", updatedAt: new Date() } },
-    { returnDocument: "after", projection: customerBookingProjection },
-  );
-
-  if (updated) {
-    return toCustomerBooking(updated);
-  }
-
-  const existing = await bookingsCollection().findOne(
-    { _id: bookingId, customerId },
-    { projection: { status: 1 } },
-  );
-
-  if (!existing) {
-    throw ApiError.notFound("Booking not found.");
-  }
-
-  throw ApiError.badRequest("Only requested bookings can be cancelled.");
+export function cancelCustomerBooking(userId, id) {
+  return transitionCustomerBooking(userId, id, "cancelled");
 }
