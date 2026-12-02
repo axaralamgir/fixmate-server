@@ -203,8 +203,11 @@ payments afterward.
   valid signed webhook recorded one payment whose replay created no duplicate.
 
 The webhook signing and idempotency code was verified with Stripe's SDK and a
-local mock. Registering the live test-mode webhook endpoint still requires a
-public URL and user-provided Stripe credentials.
+local mock, then again in real test mode using `stripe listen --forward-to
+http://localhost:5000/api/payments/webhook`. A real Checkout Session for the
+seeded completed-unpaid booking produced one payment document, updated the
+booking to `paid`, and the forwarded `checkout.session.completed` event returned
+`200`. The deployed webhook endpoint is created during Phase 12.
 
 ## Phase 11 API QA
 
@@ -227,9 +230,15 @@ Stripe QA ran against a local Stripe SDK mock on a second Express instance and
 passed eight checks: server-owned amount/identity, unpaid verification rejection,
 cancel page, paid verification with exactly one payment document, idempotent
 re-verification, checkout role/ownership guards, signed webhook replay with no
-duplicate payment, and rejection of bad signatures, amounts and customers. The
-default `server/.env` was not changed; live test-mode keys and webhook
-registration remain deployment tasks.
+duplicate payment, and rejection of bad signatures, amounts and customers.
+
+A real Stripe test-mode checkout was also completed against the default local
+stack. The seeded `demo.customer2` completed-unpaid refrigerator booking paid
+BDT 4,500 with test card `4242 4242 4242 4242`; the success page confirmed the
+payment, the Stripe CLI forwarded `checkout.session.completed` with `200`, and
+the database held one payment for that booking with `paymentStatus: "paid"`.
+The admin transactions view listed the same payment. Those test-mode values stay
+only in `server/.env`; the production webhook endpoint remains a Phase 12 task.
 
 ## Role dashboards and profile
 
