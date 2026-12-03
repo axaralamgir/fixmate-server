@@ -184,30 +184,34 @@ API in automated tests and are not needed in production.
 
 ## Assignment challenge verification
 
-The four assignment challenges were exercised independently through a temporary
-harness that created and then removed its own bookings, services, payments and
-accounts. All 38 checks passed; the database was back to zero bookings and
-payments afterward.
+`npm run verify:challenges` in `client/` re-runs the four assignment challenges
+as 34 checks against the running local stack. It signs in as the seeded roles,
+creates one temporary `demo.customer3` booking through the API, drives it
+through the full status pipeline and deletes it with its payments in a cleanup
+step; database counts are verified unchanged. All 34 checks passed.
 
-- Challenge 1: category, mode, title/category search, combined filters, both
-  price orders, newest default and literal-regex handling were tested through
+- Challenge 1: category, mode, text search, both price orders, newest sort,
+  limit clamping and literal-regex handling were tested through
   `GET /api/services`.
 - Challenge 2: missing/invalid tokens returned `401`; wrong roles returned
   `403`; owner-scoped reads and writes returned `404`; client-supplied identity
   fields were ignored.
-- Challenge 3: skipped transitions returned `400`, owner-scoped technician
-  actions succeeded only in order, customer cancellation was owner-scoped, and
-  checkout rejected unfinished, already-paid and wrong-owner bookings.
-- Challenge 4: invalid signatures and raw-body changes returned `400`, an
-  irrelevant event was ignored, signed metadata tampering was rejected, and a
-  valid signed webhook recorded one payment whose replay created no duplicate.
+- Challenge 3: skipped and repeated transitions returned `400`, owner-scoped
+  technician actions succeeded only in order, and checkout rejected unfinished,
+  already-paid and wrong-owner bookings. Client-supplied status, payment status,
+  amount, currency and identity were ignored on creation.
+- Challenge 4: missing and invalid signatures returned `400`, rejected webhook
+  requests created no payment records, and the temporary booking cleanup left
+  database counts unchanged.
 
 The webhook signing and idempotency code was verified with Stripe's SDK and a
 local mock, then again in real test mode using `stripe listen --forward-to
 http://localhost:5000/api/payments/webhook`. A real Checkout Session for the
 seeded completed-unpaid booking produced one payment document, updated the
 booking to `paid`, and the forwarded `checkout.session.completed` event returned
-`200`. The deployed webhook endpoint is created during Phase 12.
+`200`. Replaying that live event with `stripe events resend` also returned `200`
+and left exactly one payment for the booking. The deployed webhook endpoint is
+created during Phase 12.
 
 ## Phase 11 API QA
 
