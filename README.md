@@ -185,10 +185,12 @@ API in automated tests and are not needed in production.
 ## Assignment challenge verification
 
 `npm run verify:challenges` in `client/` re-runs the four assignment challenges
-as 34 checks against the running local stack. It signs in as the seeded roles,
-creates one temporary `demo.customer3` booking through the API, drives it
-through the full status pipeline and deletes it with its payments in a cleanup
-step; database counts are verified unchanged. All 34 checks passed.
+as 34 checks against the running local or deployed stack. It signs in as the
+seeded roles, creates one temporary `demo.customer3` booking through the API,
+drives it through the full status pipeline and deletes it with its payments in a
+cleanup step; database counts are verified unchanged. The production run paces
+the seeded sign-ins to respect Better Auth's three-per-ten-seconds limit. All 34
+checks passed against both stacks.
 
 - Challenge 1: category, mode, text search, both price orders, newest sort,
   limit clamping and literal-regex handling were tested through
@@ -210,8 +212,15 @@ http://localhost:5000/api/payments/webhook`. A real Checkout Session for the
 seeded completed-unpaid booking produced one payment document, updated the
 booking to `paid`, and the forwarded `checkout.session.completed` event returned
 `200`. Replaying that live event with `stripe events resend` also returned `200`
-and left exactly one payment for the booking. The deployed webhook endpoint is
-created during Phase 12.
+and left exactly one payment for the booking.
+
+In Phase 12 the production endpoint is registered in Stripe test mode at
+`https://fixmate-api-uan2.onrender.com/api/payments/webhook` for
+`checkout.session.completed` and `checkout.session.async_payment_succeeded`, and
+its signing secret is stored only in Render's `STRIPE_WEBHOOK_SECRET`. A real
+deployed checkout produced one payment for booking `6b10b8c89606913e795b4f5a`;
+replaying that event through Stripe returned `200` and left the payment count
+unchanged.
 
 ## Phase 11 API QA
 
@@ -242,7 +251,8 @@ BDT 4,500 with test card `4242 4242 4242 4242`; the success page confirmed the
 payment, the Stripe CLI forwarded `checkout.session.completed` with `200`, and
 the database held one payment for that booking with `paymentStatus: "paid"`.
 The admin transactions view listed the same payment. Those test-mode values stay
-only in `server/.env`; the production webhook endpoint remains a Phase 12 task.
+only in `server/.env`; the production webhook endpoint was registered in Phase 12
+as described above.
 
 ## Role dashboards and profile
 
